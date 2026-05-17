@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muscreate - AI音乐创作与多轨道编曲平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://gs.jurieo.com/gemini/fonts-googleapis/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+        }
+        .font-mono {
+            font-family: 'JetBrains+Mono', monospace;
+        }
+        /* 滚动条极致视觉优化 */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070b14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        /* 隐藏原生滑块外观，定制 DAW 专业推子 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]:focus {
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #0f172a;
+            height: 4px;
+            border-radius: 2px;
+            border: 1px solid #1e293b;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            background-color: #6366f1;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.9);
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+        input[type="range"].cyan-thumb::-webkit-slider-thumb {
+            background-color: #06b6d4;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.9);
+        }
+        /* Logo 渐变声波柱动画柱 */
+        .logo-bar {
+            background: linear-gradient(to top, #3b82f6, #a855f7);
+            box-shadow: 0 0 8px rgba(168, 85, 247, 0.4);
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+    <main id="screen-login" class="absolute inset-0 flex flex-col justify-center items-center px-4 bg-[#02040a] z-50">
+        <div class="absolute inset-0 opacity-10 pointer-events-none flex items-center justify-center overflow-hidden">
+            <svg class="w-full max-w-7xl h-96 text-indigo-500" viewBox="0 0 1000 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0,100 Q50,20 100,100 T200,100 T300,100 T400,100 T500,100 T600,100 T700,100 T800,100 T900,100 T1000,100" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M0,100 Q50,150 100,100 T200,100 T300,100 T400,100 T500,100 T600,100 T700,100 T800,100 T900,100 T1000,100" stroke="cyan" stroke-width="1" fill="none"/>
+            </svg>
+        </div>
+
+        <div class="w-full max-w-[440px] bg-[#090d16]/90 backdrop-blur-2xl border border-[#1a263d] p-8 rounded-3xl shadow-2xl relative z-10">
+            <div class="text-center mb-8">
+                <div class="flex items-center justify-center space-x-[5px] h-14 mb-3">
+                    <span class="logo-bar w-[5px] h-6 rounded-full"></span>
+                    <span class="logo-bar w-[5px] h-10 rounded-full"></span>
+                    <span class="logo-bar w-[5px] h-14 rounded-full"></span>
+                    <span class="logo-bar w-[5px] h-9 rounded-full"></span>
+                    <span class="logo-bar w-[5px] h-5 rounded-full"></span>
+                </div>
+                <h2 class="text-2xl font-black text-white tracking-tight">Muscreate</h2>
+                <p class="text-xs text-slate-400 mt-1.5">基于 Django 的 AI 音乐创作与多轨道编曲平台</p>
+            </div>
+
+            <div class="flex border-b border-[#18233c] mb-6">
+                <button class="flex-1 pb-3 text-center text-xs font-bold border-b-2 border-indigo-500 text-white">登录</button>
+                <button class="flex-1 pb-3 text-center text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-300" onclick="alert('注册模型已在Django内建立，请点击登录按钮直接进入系统！')">注册</button>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">用户名或邮箱</label>
+                    <input type="text" required value="Studio One" class="w-full bg-[#040712] border border-[#1f2e4d] rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider">安全密码</label>
+                        <a href="#" class="text-[10px] text-indigo-400 hover:underline">忘记密码?</a>
+                    </div>
+                    <input type="password" required value="password" class="w-full bg-[#040712] border border-[#1f2e4d] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow-lg shadow-indigo-600/20 mt-2">
+                    立即登录并开启面板
+                </button>
+            </form>
+
+            <div class="relative flex py-4 items-center">
+                <div class="flex-grow border-t border-[#18233c]"></div>
+                <span class="flex-shrink mx-3 text-[10px] text-slate-600 font-medium uppercase tracking-wider">其他快捷验证</span>
+                <div class="flex-grow border-t border-[#18233c]"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="handleLogin(event)" class="flex justify-center items-center py-2 border border-[#1d2b45] hover:border-[#31456b] rounded-xl bg-[#0b111e] text-slate-400 hover:text-white transition-colors text-xs font-mono">Google</button>
+                <button onclick="handleLogin(event)" class="flex justify-center items-center py-2 border border-[#1d2b45] hover:border-[#31456b] rounded-xl bg-[#0b111e] text-slate-400 hover:text-white transition-colors text-xs font-mono">GitHub</button>
+                <button onclick="handleLogin(event)" class="flex justify-center items-center py-2 border border-[#1d2b45] hover:border-[#31456b] rounded-xl bg-[#0b111e] text-slate-400 hover:text-white transition-colors text-xs font-mono">Email</button>
+            </div>
+        </div>
+    </main>
+
+
+    <div id="main-layout" class="hidden flex-1 flex overflow-hidden">
+        
+        <aside class="w-64 bg-[#090d16] border-r border-[#161f30] flex flex-col justify-between z-40 select-none">
+            <div class="p-4 space-y-6">
+                <div class="flex items-center space-x-3 px-2 cursor-pointer" onclick="navigateTo('dashboard')">
+                    <div class="flex items-center space-x-[4px] h-9">
+                        <span class="logo-bar w-[3px] h-4 rounded-full"></span>
+                        <span class="logo-bar w-[3px] h-7 rounded-full"></span>
+                        <span class="logo-bar w-[3px] h-9 rounded-full"></span>
+                        <span class="logo-bar w-[3px] h-6 rounded-full"></span>
+                        <span class="logo-bar w-[3px] h-3 rounded-full"></span>
+                    </div>
+                    <div>
+                        <span class="text-base font-black tracking-tight text-white block leading-none">Muscreate</span>
+                        <span class="text-[9px] text-slate-500 font-medium block mt-1 tracking-wider uppercase">Django / SQLite DAW</span>
+                    </div>
+                </div>
+
+                <nav class="space-y-1">
+                    <button onclick="navigateTo('dashboard')" id="nav-sidebar-dashboard" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/30 group">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-sm">🗂️</span><span>项目媒体库</span>
+                        </div>
+                    </button>
+                    <button onclick="navigateTo('ai-generation')" id="nav-sidebar-ai" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/30 group">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-sm">🪄</span><span>AI 创作中心</span>
+                        </div>
+                        <span class="w-1.5 h-1.5 bg-indigo-500 rounded-full shadow-[0_0_8px_#6366f1]"></span>
+                    </button>
+                    <button onclick="navigateTo('editor')" id="nav-sidebar-editor" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/30 group">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-sm">🎛️</span><span>多轨混音台</span>
+                        </div>
+                    </button>
+                    <button onclick="alert('组件效果器机架功能可在视图中无缝插入，当前为初代演示版本。')" class="w-full flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-300 transition-colors">
+                        <span class="text-sm mr-2.5">⚡</span><span>主控效果器</span>
+                    </button>
+                    <button onclick="alert('自动化曲线包络线编辑已在时间轴底层支持，后续迭代开放。')" class="w-full flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-300 transition-colors">
+                        <span class="text-sm mr-2.5">📈</span><span>自动化控制</span>
+                    </button>
+                    <button onclick="alert('备忘录数据在保存工程时将同步写入 Project 数据库模型。')" class="w-full flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-300 transition-colors">
+                        <span class="text-sm mr-2.5">📝</span><span>编曲灵感笔记</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-[#161f30] space-y-3 bg-[#05080f]/40">
+                <div class="bg-[#0b111e] border border-[#142035] p-3 rounded-xl space-y-2">
+                    <div class="flex justify-between text-[10px] font-medium text-slate-400">
+                        <span>SQLite 云端空间</span>
+                        <span class="font-mono text-slate-300">42.6 GB / 100 GB</span>
+                    </div>
+                    <div class="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-gradient-to-r from-indigo-500 to-cyan-400 h-full w-[42%] rounded-full shadow-[0_0_6px_rgba(99,102,241,0.5)]"></div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between bg-[#0e1624] border border-[#1b2940] p-2.5 rounded-xl">
+                    <div class="flex items-center space-x-2.5 truncate">
+                        <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-500 text-white font-bold text-xs flex items-center justify-center">S</div>
+                        <div class="truncate">
+                            <span class="text-xs font-bold text-slate-200 block leading-none">Studio One</span>
+                            <span class="text-[9px] text-slate-500 block mt-1">专业制作人</span>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="text-[10px] text-slate-500 hover:text-rose-400 font-medium">安全退出</button>
+                </div>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col overflow-hidden bg-[#03060d]">
+            
+            <header class="bg-[#070a12]/90 backdrop-blur-md border-b border-[#141d2d] px-6 py-3 flex justify-between items-center z-30">
+                <div id="header-project-info" class="flex items-center space-x-3 bg-[#0b1324] border border-[#1a2b47] px-3 py-1.5 rounded-xl">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]"></span>
+                    <span id="current-project-title" class="text-xs font-bold text-slate-200">午夜霓虹 (Cyberpunk Drive)</span>
+                    <span class="text-[10px] bg-indigo-950 text-indigo-400 font-mono px-2 py-0.5 rounded border border-indigo-900/50" id="current-project-bpm">128 BPM</span>
+                    <span class="text-[10px] text-slate-500 font-mono" id="current-project-key">Am 调性</span>
+                </div>
+                <div class="text-xs text-slate-400 font-medium">欢迎回来，创作者！</div>
+            </header>
+
+            <section id="view-dashboard" class="flex-1 overflow-y-auto p-6 max-w-6xl w-full mx-auto space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-[#0b111e]/70 border border-[#142035] p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">本地/云端项目总数</span>
+                            <span class="text-2xl font-black text-white font-mono block mt-1" id="dash-stat-count">24</span>
+                        </div>
+                        <span class="text-2xl p-2.5 bg-blue-600/10 text-blue-400 rounded-xl">🗂️</span>
+                    </div>
+                    <div class="bg-[#0b111e]/70 border border-[#142035] p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">总工程时长</span>
+                            <span class="text-2xl font-black text-white font-mono block mt-1">18h 42m</span>
+                        </div>
+                        <span class="text-2xl p-2.5 bg-indigo-600/10 text-indigo-400 rounded-xl">⏱️</span>
+                    </div>
+                    <div class="bg-[#0b111e]/70 border border-[#142035] p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">AI 渲染就绪资产</span>
+                            <span class="text-2xl font-black text-cyan-400 font-mono block mt-1" id="dash-stat-ai">362</span>
+                        </div>
+                        <span class="text-2xl p-2.5 bg-cyan-600/10 text-cyan-400 rounded-xl">🪄</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-[#0b111e]/80 border border-[#19263f] p-5 rounded-2xl h-fit space-y-4">
+                        <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                            <span class="w-1.5 h-3 bg-indigo-500 rounded-sm"></span>
+                            <span>快速新建混音工程</span>
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 font-medium mb-1.5">工程项目名称</label>
+                                <input type="text" id="create-proj-name" value="未命名灵感 04" class="w-full bg-[#050811] border border-[#1b2b47] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 font-medium mb-1.5">工程速度</label>
+                                    <select id="create-proj-bpm" class="w-full bg-[#050811] border border-[#1b2b47] rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                        <option value="90">90 BPM (Lo-Fi)</option>
+                                        <option value="120">120 BPM (House)</option>
+                                        <option value="128" selected>128 BPM (Cyber)</option>
+                                        <option value="140">140 BPM (Dub)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 font-medium mb-1.5">基本调性</label>
+                                    <select id="create-proj-key" class="w-full bg-[#050811] border border-[#1b2b47] rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                        <option value="Am" selected>A minor (Am)</option>
+                                        <option value="Cm">C minor (Cm)</option>
+                                        <option value="Em">E minor (Em)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button onclick="handleCreateProject()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-bold py-2 rounded-xl text-xs transition-all shadow-md shadow-indigo-600/10">
+                                ⚡ 初始化并载入时间轴
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+                                <span>📁</span><span>我的工程文件模型 (SQLite 联动)</span>
+                            </h3>
+                        </div>
+                        <div id="project-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-[#0b111e]/40 border border-[#15223a] p-4 rounded-xl flex flex-col justify-between hover:border-[#223559] transition-all group relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-1 h-full bg-indigo-500"></div>
+                                <div class="space-y-1">
+                                    <div class="flex justify-between items-start">
+                                        <h4 class="font-bold text-slate-200 text-xs">午夜霓虹 (Cyberpunk Drive)</h4>
+                                        <span class="text-[9px] bg-slate-950 text-cyan-400 px-2 py-0.5 rounded font-mono border border-cyan-950">128 BPM</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">调性: Am &middot; 3 条多轨 &middot; 9段切片</p>
+                                    <p class="text-[10px] text-slate-600 font-mono">修改于: 2026-05-20 14:32</p>
+                                </div>
+                                <div class="flex items-center space-x-2 mt-4">
+                                    <button onclick="loadDemoProject('午夜霓虹 (Cyberpunk Drive)', 128, 'Am')" class="flex-1 text-center bg-indigo-600/10 hover:bg-indigo-600 text-indigo-400 hover:text-white border border-indigo-500/20 py-1.5 rounded-xl text-[11px] font-bold transition-all">进入混音工作台</button>
+                                    <button onclick="deleteProject(this)" class="bg-[#050811] hover:bg-rose-950/30 text-slate-600 hover:text-rose-400 border border-slate-800/80 px-2.5 py-1.5 rounded-xl transition-colors text-xs">🗑️</button>
+                                </div>
+                            </div>
+
+                            <div class="bg-[#0b111e]/40 border border-[#15223a] p-4 rounded-xl flex flex-col justify-between hover:border-[#223559] transition-all group relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-1 h-full bg-purple-500"></div>
+                                <div class="space-y-1">
+                                    <div class="flex justify-between items-start">
+                                        <h4 class="font-bold text-slate-200 text-xs">Lo-Fi Rain & Coffee</h4>
+                                        <span class="text-[9px] bg-slate-950 text-purple-400 px-2 py-0.5 rounded font-mono border border-purple-950">90 BPM</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">调性: Dm &middot; 2 条多轨 &middot; 6段切片</p>
+                                    <p class="text-[10px] text-slate-600 font-mono">修改于: 2026-05-19 22:18</p>
+                                </div>
+                                <div class="flex items-center space-x-2 mt-4">
+                                    <button onclick="loadDemoProject('Lo-Fi Rain & Coffee', 90, 'Dm')" class="flex-1 text-center bg-purple-600/10 hover:bg-purple-600 text-purple-400 hover:text-white border border-purple-500/20 py-1.5 rounded-xl text-[11px] font-bold transition-all">进入混音工作台</button>
+                                    <button onclick="deleteProject(this)" class="bg-[#050811] hover:bg-rose-950/30 text-slate-600 hover:text-rose-400 border border-slate-800/80 px-2.5 py-1.5 rounded-xl transition-colors text-xs">🗑️</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-ai-generation" class="hidden flex-1 flex overflow-hidden">
+                <div class="w-1/2 border-r border-[#152033] p-6 overflow-y-auto space-y-5">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm">🪄</span>
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider">AI 音乐创作异步表单</h3>
+                    </div>
+                    <form onsubmit="handleAiSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">1. 输入意向创意描述 / Prompt</label>
+                            <textarea id="ai-form-prompt" rows="3" required placeholder="例如：带有赛博朋克深邃重低音的4/4拍电子打击乐，音色要求干净清脆..." class="w-full bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-3 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all leading-relaxed"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">2. 选择注入元素</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-indigo-500/50 transition-colors select-none has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="checkbox" checked class="hidden">
+                                    <span class="text-sm">🥁</span><span class="text-[10px] text-slate-300 font-medium mt-1">鼓点节奏</span>
+                                </label>
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-indigo-500/50 transition-colors select-none has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="checkbox" checked class="hidden">
+                                    <span class="text-sm">🎸</span><span class="text-[10px] text-slate-300 font-medium mt-1">贝斯低音</span>
+                                </label>
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-indigo-500/50 transition-colors select-none has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="checkbox" class="hidden">
+                                    <span class="text-sm">🎹</span><span class="text-[10px] text-slate-300 font-medium mt-1">合成和弦</span>
+                                </label>
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-indigo-500/50 transition-colors select-none has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="checkbox" class="hidden">
+                                    <span class="text-sm">🌌</span><span class="text-[10px] text-slate-300 font-medium mt-1">人声切片</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">3. 选用对接预置 AI 模型</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col cursor-pointer relative has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="radio" name="ai-model-choice" value="Suno Mock" checked class="absolute top-2 right-2 accent-indigo-500">
+                                    <span class="text-xs font-bold text-white">Suno AI</span>
+                                    <span class="text-[9px] text-slate-500 mt-0.5">强于乐段律动</span>
+                                </label>
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col cursor-pointer relative has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="radio" name="ai-model-choice" value="Mureka Mock" class="absolute top-2 right-2 accent-indigo-500">
+                                    <span class="text-xs font-bold text-white">Mureka V2</span>
+                                    <span class="text-[9px] text-slate-500 mt-0.5">纯乐器高保真</span>
+                                </label>
+                                <label class="bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2.5 flex flex-col cursor-pointer relative has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/20">
+                                    <input type="radio" name="ai-model-choice" value="MiniMax Mock" class="absolute top-2 right-2 accent-indigo-500">
+                                    <span class="text-xs font-bold text-white">MiniMax</span>
+                                    <span class="text-[9px] text-slate-500 mt-0.5">环境氛围解构</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">采样时长</label>
+                                <select id="ai-form-duration" class="w-full bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2 text-xs text-white focus:outline-none">
+                                    <option value="15">15 秒 Loop</option>
+                                    <option value="30" selected>30 秒 段落</option>
+                                    <option value="60">60 秒 全曲</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">采样速度</label>
+                                <input type="number" id="ai-form-bpm" value="128" class="w-full bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2 text-xs text-white focus:outline-none font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">调性对齐</label>
+                                <select id="ai-form-key" class="w-full bg-[#080d1a] border border-[#1a2b4a] rounded-xl p-2 text-xs text-white focus:outline-none">
+                                    <option value="Am">A minor</option>
+                                    <option value="Cm">C minor</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-500 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-lg">
+                            ✨ 触发 Celery 后端异步计算
+                        </button>
+                    </form>
+                </div>
+                <div class="w-1/2 p-5 bg-[#060911] overflow-y-auto flex flex-col space-y-3">
+                    <div class="border-b border-slate-900 pb-2 text-xs font-bold text-slate-400 flex justify-between items-center">
+                        <span>资产渲染历史仓库</span><span class="text-[10px] text-slate-600 font-normal">演示环境已就绪</span>
+                    </div>
+                    <div id="ai-history-target" class="space-y-3 flex-1">
+                        <div class="bg-[#0d1322] border border-[#19263f] p-3.5 rounded-xl space-y-2 relative">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="text-xs font-bold text-white">Midnight Cyber Core Pitch</h4>
+                                    <p class="text-[9px] text-indigo-400 mt-0.5">流派: 电子节奏 / 赛博重低音</p>
+                                </div>
+                                <span class="text-[10px] font-mono text-slate-500">30.0s</span>
+                            </div>
+                            <div class="h-6 flex items-end space-x-[2px] bg-slate-950 px-2 rounded opacity-70">
+                                <span class="h-2 w-[2px] bg-indigo-500 rounded-full"></span><span class="h-4 w-[2px] bg-indigo-500 rounded-full"></span><span class="h-5 w-[2px] bg-indigo-400 rounded-full"></span><span class="h-3 w-[2px] bg-indigo-500 rounded-full"></span><span class="h-6 w-[2px] bg-cyan-400 rounded-full"></span><span class="h-4 w-[2px] bg-cyan-400 rounded-full"></span><span class="h-1 w-[2px] bg-indigo-500 rounded-full"></span><span class="h-5 w-[2px] bg-indigo-500 rounded-full"></span>
+                            </div>
+                            <div class="flex justify-end space-x-2 pt-1">
+                                <button onclick="alert('本地音频切片解码正常，开始同步输出试听！')" class="px-2 py-0.5 border border-slate-800 bg-slate-950 text-slate-400 rounded text-[10px]">试听</button>
+                                <button onclick="importClipToDaw('Midnight Cyber Core')" class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-bold">📥 载入混音轨道</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-editor" class="hidden flex-1 flex flex-col overflow-hidden relative">
+                <div class="bg-[#070b14] border-b border-[#141c2c] px-6 py-2 flex justify-between items-center select-none">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="toggleDawPlayback()" id="daw-btn-play" class="px-4 py-1.5 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-400 text-slate-950 font-black text-xs transition-all active:scale-95 shadow">
+                            ▶ Play
+                        </button>
+                        <button onclick="stopDawPlayback()" class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center font-bold text-xs">
+                            ■
+                        </button>
+                        <div class="bg-[#03060d] border border-[#16233a] px-3 py-0.5 rounded-lg font-mono text-center min-w-[90px]">
+                            <div class="text-[8px] text-slate-500 font-bold uppercase">时间轴进度</div>
+                            <div id="daw-clock" class="text-xs text-cyan-400 font-bold">00:00.00</div>
+                        </div>
+                        <div class="bg-[#03060d] border border-[#16233a] px-3 py-0.5 rounded-lg font-mono text-center">
+                            <div class="text-[8px] text-slate-500 font-bold uppercase">总线规矩</div>
+                            <div class="text-xs text-slate-300 font-bold" id="daw-bpm-indicator">128 BPM</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="navigateTo('ai-generation')" class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg">🪄 呼叫 AI 资产</button>
+                        <button onclick="saveProjectToDjango()" class="bg-slate-900 border border-slate-800 text-slate-300 text-[10px] px-3 py-1.5 rounded-lg">💾 云端保存 (SQLite)</button>
+                    </div>
+                </div>
+
+                <div class="flex-1 flex overflow-hidden relative">
+                    <div id="daw-inspectors-pane" class="w-64 bg-[#060912] border-r border-[#121a29] overflow-y-auto p-2.5 space-y-2 z-20">
+                        </div>
+
+                    <div id="daw-timeline-pane" class="flex-1 overflow-x-auto overflow-y-auto relative bg-[#02050b] select-none">
+                        <div id="daw-playhead" class="absolute top-0 bottom-0 w-[2px] bg-rose-500 pointer-events-none z-30 shadow-[0_0_8px_#f43f5e]" style="left: 12px;">
+                            <div class="w-2.5 h-2.5 bg-rose-500 rotate-45 transform -translate-x-[4px] rounded-sm shadow"></div>
+                        </div>
+
+                        <div class="h-8 border-b border-[#111826] sticky top-0 bg-[#02050b] z-20 flex font-mono text-[9px] text-slate-500 font-bold items-center" style="min-width: 1000px;">
+                            <span class="absolute" style="left: 12px;">0.0s</span>
+                            <span class="absolute" style="left: 162px;">5.0s</span>
+                            <span class="absolute" style="left: 312px;">10.0s</span>
+                            <span class="absolute" style="left: 462px;">15.0s</span>
+                            <span class="absolute" style="left: 612px;">20.0s</span>
+                            <span class="absolute" style="left: 762px;">25.0s</span>
+                            <span class="absolute" style="left: 912px;">30.0s</span>
+                        </div>
+
+                        <div id="daw-lanes-container" class="relative space-y-2 pt-1.5" style="min-width: 1000px;">
+                            </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+
+    <script>
+        // 内存状态机中心模型
+        let isDawPlaying = false;
+        let dawElapsedTime = 0;
+        let dawTimerInterval = null;
+        let playheadBaseLeft = 12; // 像素
+        let pixelsPerSecond = 30;  // 1秒=30px
+
+        // 数据字典模型架构（对应 SQLite 关系映射）
+        let currentProjectData = {
+            title: "午夜霓虹 (Cyberpunk Drive)",
+            bpm: 128,
+            key: "Am",
+            tracks: [
+                { id: 1, name: "Melody 霓虹旋律音轨", color: "#a78bfa", volume: 75, pan: 0, isMute: false, isSolo: false, clipTitle: "Neon Synth Chord" },
+                { id: 2, name: "Drums 智能架子鼓组", color: "#34d399", volume: 85, pan: -12, isMute: false, isSolo: false, clipTitle: "Cyber Drum Loop" },
+                { id: 3, name: "Bass 低音合成贝斯", color: "#f59e0b", volume: 70, pan: 18, isMute: false, isSolo: false, clipTitle: "Sub Bass Base" }
+            ]
+        };
+
+        // 视图切换路由控制
+        function navigateTo(viewId) {
+            // 隐藏隐藏主节点
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-ai-generation').classList.add('hidden');
+            document.getElementById('view-editor').classList.add('hidden');
+
+            // 去除高亮
+            const sidebars = ['dashboard', 'ai', 'editor'];
+            sidebars.forEach(s => {
+                const sidebarBtn = document.getElementById(`nav-sidebar-${s}`);
+                if(sidebarBtn) {
+                    sidebarBtn.classList.remove('text-white', 'bg-slate-800/60', 'border-l-2', 'border-indigo-500', 'pl-2');
+                    sidebarBtn.classList.add('text-slate-400');
+                }
+            });
+
+            // 高亮当前选中项
+            let targetSidebarKey = viewId === 'ai-generation' ? 'ai' : viewId;
+            const activeSidebarBtn = document.getElementById(`nav-sidebar-${targetSidebarKey}`);
+            if(activeSidebarBtn) {
+                activeSidebarBtn.classList.remove('text-slate-400');
+                activeSidebarBtn.classList.add('text-white', 'bg-slate-800/60', 'border-l-2', 'border-indigo-500', 'pl-2');
+            }
+
+            // 唤醒目标面板
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+
+            // 倘若点入工作台，触发 Canvas/DOM 轨道总线高保真混音重排
+            if(viewId === 'editor') {
+                renderDawWorkstation();
+            }
+        }
+
+        // 模拟验证授权闭环
+        function handleLogin(e) {
+            e.preventDefault();
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('main-layout').classList.remove('hidden');
+            navigateTo('dashboard');
+        }
+
+        function logout() {
+            stopDawPlayback();
+            document.getElementById('main-layout').classList.add('hidden');
+            document.getElementById('screen-login').classList.remove('hidden');
+        }
+
+        // 创建新工程文件
+        function handleCreateProject() {
+            const name = document.getElementById('create-proj-name').value.trim() || "未命名灵感片段";
+            const bpm = parseInt(document.getElementById('create-proj-bpm').value);
+            const key = document.getElementById('create-proj-key').value;
+
+            currentProjectData.title = name;
+            currentProjectData.bpm = bpm;
+            currentProjectData.key = key;
+            currentProjectData.tracks = [
+                { id: 1, name: "Track 1 主逻辑总线", color: "#6366f1", volume: 80, pan: 0, isMute: false, isSolo: false, clipTitle: "Initial Wave Clip" }
+            ];
+
+            // 刷新仪表盘数字统计
+            const statCount = document.getElementById('dash-stat-count');
+            if(statCount) statCount.innerText = parseInt(statCount.innerText) + 1;
+
+            navigateTo('editor');
+        }
+
+        // 加载历史演示模板
+        function loadDemoProject(title, bpm, key) {
+            currentProjectData.title = title;
+            currentProjectData.bpm = bpm;
+            currentProjectData.key = key;
+
+            if(title.includes('Coffee')) {
+                currentProjectData.tracks = [
+                    { id: 1, name: "Acoustic Guitar 木吉他独奏", color: "#f59e0b", volume: 75, pan: -15, isMute: false, isSolo: false, clipTitle: "Coffee Riff Loop" },
+                    { id: 2, name: "Vinyl Crackle 黑胶环境低噪", color: "#06b6d4", volume: 55, pan: 10, isMute: false, isSolo: false, clipTitle: "Rain Ambient Base" }
+                ];
+            } else {
+                currentProjectData.tracks = [
+                    { id: 1, name: "Melody 霓虹旋律音轨", color: "#a78bfa", volume: 75, pan: 0, isMute: false, isSolo: false, clipTitle: "Neon Synth Chord" },
+                    { id: 2, name: "Drums 智能架子鼓组", color: "#34d399", volume: 85, pan: -12, isMute: false, isSolo: false, clipTitle: "Cyber Drum Loop" },
+                    { id: 3, name: "Bass 低音合成贝斯", color: "#f59e0b", volume: 70, pan: 18, isMute: false, isSolo: false, clipTitle: "Sub Bass Base" }
+                ];
+            }
+            navigateTo('editor');
+        }
+
+        function deleteProject(btn) {
+            if(confirm("确定将该编曲项目从本地 SQLite 数据库模型中抹除吗？")) {
+                btn.closest('div.group').remove();
+                const statCount = document.getElementById('dash-stat-count');
+                if(statCount) statCount.innerText = Math.max(0, parseInt(statCount.innerText) - 1);
+            }
+        }
+
+        // AI 创意调度异步 Celery 伪提交
+        function handleAiSubmit(e) {
+            e.preventDefault();
+            const promptValue = document.getElementById('ai-form-prompt').value.trim();
+            const duration = document.getElementById('ai-form-duration').value;
+            const modelChoice = document.querySelector('input[name="ai-model-choice"]:checked').value;
+            const bpm = document.getElementById('ai-form-bpm').value;
+
+            const targetHistoryContainer = document.getElementById('ai-history-target');
+            const taskId = 'task-' + Date.now();
+
+            // 生成排队中卡片骨架
+            const taskCard = document.createElement('div');
+            taskCard.className = "bg-[#0b0e17] border border-dashed border-indigo-500/30 p-3.5 rounded-xl space-y-2 animate-pulse";
+            taskCard.id = taskId;
+            taskCard.innerHTML = `
+                <div class="flex justify-between items-center text-[10px]">
+                    <span class="text-indigo-400 font-bold">⚡ Django Celery 异步队列计算中...</span>
+                    <span class="text-slate-500 font-mono">${modelChoice}</span>
+                </div>
+                <div class="w-full bg-slate-950 h-1 rounded-full overflow-hidden">
+                    <div class="bg-gradient-to-r from-indigo-500 to-cyan-400 h-full w-full origin-left scale-x-0 transition-transform duration-[1800ms]" id="${taskId}-progress"></div>
+                </div>
+            `;
+            targetHistoryContainer.prepend(taskCard);
+
+            setTimeout(() => {
+                const prog = document.getElementById(`${taskId}-progress`);
+                if(prog) prog.style.transform = 'scale-x(1)';
+            }, 50);
+
+            // 2秒后模拟 Django 核心回调就绪切片资产
+            setTimeout(() => {
+                const card = document.getElementById(taskId);
+                if(!card) return;
+
+                card.className = "bg-[#0d1322] border border-[#19263f] p-3.5 rounded-xl space-y-2.5 relative transition-all hover:border-indigo-500/40";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="text-xs font-bold text-white">${promptValue.substring(0, 14) || "AI 调配素材"}...</h4>
+                            <p class="text-[9px] text-cyan-400 mt-0.5">规格: ${bpm} BPM &middot; ${duration}s 段落</p>
+                        </div>
+                        <span class="text-[9px] bg-emerald-950/40 text-emerald-400 px-1.5 py-0.5 rounded">就绪</span>
+                    </div>
+                    <div class="h-6 flex items-end space-x-[2px] bg-slate-950 px-2 rounded opacity-80 text-cyan-400">
+                        <span class="h-4 w-[2px] bg-cyan-500 rounded-full"></span><span class="h-6 w-[2px] bg-indigo-500 rounded-full"></span><span class="h-3 w-[2px] bg-cyan-500 rounded-full"></span><span class="h-5 w-[2px] bg-indigo-500 rounded-full"></span>
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-1">
+                        <button type="button" onclick="alert('切片资产就绪，开始本地多媒体流试听！')" class="px-2 py-0.5 border border-slate-800 bg-slate-950 text-slate-500 rounded text-[10px]">试听</button>
+                        <button type="button" onclick="importClipToDaw('${promptValue.substring(0,8)}...')" class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-bold">📥 载入混音轨道</button>
+                    </div>
+                `;
+
+                const statAi = document.getElementById('dash-stat-ai');
+                if(statAi) statAi.innerText = parseInt(statAi.innerText) + 1;
+            }, 1900);
+        }
+
+        // 载入切片进入时间轴分配音轨模型
+        function importClipToDaw(title) {
+            const count = currentProjectData.tracks.length;
+            const nextTrackId = count + 1;
+            const colors = ['#a78bfa', '#34d399', '#f59e0b', '#fb7185', '#06b6d4'];
+            
+            currentProjectData.tracks.push({
+                id: nextTrackId,
+                name: `AI 轨道 ${nextTrackId} &middot; ${title}`,
+                color: colors[count % colors.length],
+                volume: 80,
+                pan: 0,
+                isMute: false,
+                isSolo: false,
+                clipTitle: `${title} Loop`
+            });
+
+            alert(`多轨同步成功！已在工作台下方创立并挂载【音轨 ${nextTrackId}】`);
+            navigateTo('editor');
+        }
+
+        // ==================== 多轨道核心混音工作台高保真渲染链 ====================
+        function renderDawWorkstation() {
+            // 对齐顶部面板面包屑
+            document.getElementById('current-project-title').innerText = currentProjectData.title;
+            document.getElementById('current-project-bpm').innerText = `${currentProjectData.bpm} BPM`;
+            document.getElementById('current-project-key').innerText = `${currentProjectData.key} 调性`;
+            document.getElementById('daw-bpm-indicator').innerText = `${currentProjectData.bpm} BPM &middot; ${currentProjectData.key}`;
+
+            const inspectorsPane = document.getElementById('daw-inspectors-pane');
+            const lanesContainer = document.getElementById('daw-lanes-container');
+
+            // 复位重排，加入空音轨增加控制纽
+            inspectorsPane.innerHTML = `
+                <div class="flex justify-between items-center mb-2.5 px-1">
+                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">音轨混音总线</span>
+                    <button onclick="addNewBlankTrack()" class="text-[9px] bg-slate-900 border border-slate-800 hover:border-slate-700 px-2 py-0.5 rounded text-slate-300 font-bold">+ 增加空轨</button>
+                </div>
+            `;
+            lanesContainer.innerHTML = '';
+
+            currentProjectData.tracks.forEach((track, idx) => {
+                // 1. 左推子
+                const inspector = document.createElement('div');
+                inspector.className = "p-2.5 rounded-xl border border-[#141b29] bg-[#090e17] space-y-2 relative cursor-pointer transition-all hover:border-slate-800";
+                inspector.setAttribute('id', `track-inspector-${track.id}`);
+                inspector.setAttribute('onclick', `selectTrackRow(${track.id})`);
+
+                inspector.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-2 truncate w-36">
+                            <span class="w-1 h-2.5 rounded-full" style="background-color: ${track.color}; box-shadow: 0 0 6px ${track.color}"></span>
+                            <span class="text-xs font-bold text-slate-300 truncate">${track.name}</span>
+                        </div>
+                        <div class="flex items-center space-x-1 font-mono text-[9px] font-bold">
+                            <button onclick="event.stopPropagation(); toggleTrackMute(${track.id}, this)" class="w-4 h-4 rounded flex items-center justify-center border transition-all ${track.isMute ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-500'}">M</button>
+                            <button onclick="event.stopPropagation(); toggleTrackSolo(${track.id}, this)" class="w-4 h-4 rounded flex items-center justify-center border transition-all ${track.isSolo ? 'bg-amber-500 border-amber-400 text-slate-950' : 'bg-slate-950 border-slate-800 text-slate-500'}">S</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1 text-[9px]">
+                        <div class="flex justify-between text-slate-500">
+                            <span>VOL 增益</span><span id="vol-txt-${track.id}" class="font-mono">${track.volume}%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value="${track.volume}" oninput="event.stopPropagation(); changeVolumeLive(${track.id}, this.value)" class="w-full">
+                        <div class="flex justify-between text-slate-500 pt-0.5">
+                            <span>PAN 声像位</span><span id="pan-txt-${track.id}" class="font-mono">${track.pan===0?'C':(track.pan>0?'R'+track.pan:'L'+Math.abs(track.pan))}</span>
+                        </div>
+                        <input type="range" min="-50" max="50" value="${track.pan}" oninput="event.stopPropagation(); changePanLive(${track.id}, this.value)" class="w-full cyan-thumb">
+                    </div>
+                `;
+                inspectorsPane.appendChild(inspector);
+
+                // 2. 右跑道
+                const lane = document.createElement('div');
+                lane.className = "h-[74px] border-b border-[#0e1422] relative";
+                lane.setAttribute('id', `track-lane-${track.id}`);
+
+                let offsetLeft = 12 + (idx * 50);
+                let width = 320 - (idx * 30);
+
+                lane.innerHTML = `
+                    <div class="absolute top-1.5 bottom-1.5 rounded-xl border border-white/10 p-2.5 flex flex-col justify-between cursor-grab active:cursor-grabbing overflow-hidden"
+                         style="left: ${offsetLeft}px; width: ${width}px; background: linear-gradient(135deg, ${track.color}20, ${track.color}05);">
+                        <span class="text-[10px] font-bold text-white/90 truncate block">${track.clipTitle}</span>
+                        <div class="h-4 flex items-end space-x-[2px] opacity-50 w-full">
+                            <span class="w-[2px] bg-white rounded-full h-1/3"></span><span class="w-[2px] bg-white rounded-full h-2/3"></span><span class="w-[2px] bg-white rounded-full h-5/6"></span><span class="w-[2px] bg-white rounded-full h-2/5"></span><span class="w-[2px] bg-white rounded-full h-4/5"></span><span class="w-[2px] bg-white rounded-full h-1/2"></span>
+                        </div>
+                    </div>
+                `;
+                lanesContainer.appendChild(lane);
+            });
+
+            if(currentProjectData.tracks.length > 0) {
+                selectTrackRow(currentProjectData.tracks[0].id);
+            }
+        }
+
+        function addNewBlankTrack() {
+            const nextId = currentProjectData.tracks.length + 1;
+            currentProjectData.tracks.push({
+                id: nextId,
+                name: `Audio Track ${nextId} 编组`,
+                color: '#fb7185',
+                volume: 80,
+                pan: 0,
+                isMute: false,
+                isSolo: false,
+                clipTitle: "空白音频切片槽位"
+            });
+            renderDawWorkstation();
+        }
+
+        function selectTrackRow(trackId) {
+            currentProjectData.tracks.forEach(t => {
+                const insp = document.getElementById(`track-inspector-${t.id}`);
+                const lane = document.getElementById(`track-lane-${t.id}`);
+                if(insp && lane) {
+                    if(t.id === trackId) {
+                        insp.classList.add('bg-[#121a29]', 'border-[#263754]');
+                        lane.classList.add('bg-indigo-950/5');
+                    } else {
+                        insp.classList.remove('bg-[#121a29]', 'border-[#263754]');
+                        lane.classList.remove('bg-indigo-950/5');
+                    }
+                }
+            });
+        }
+
+        // 实时低延迟混音改变（无需向 Django 后端发送异步阻碍，技术亮点四）
+        function changeVolumeLive(id, val) {
+            document.getElementById(`vol-txt-${id}`).innerText = val + "%";
+            const t = currentProjectData.tracks.find(tr => tr.id === id);
+            if(t) t.volume = parseInt(val);
+        }
+
+        function changePanLive(id, val) {
+            let pVal = parseInt(val);
+            let str = pVal === 0 ? 'C' : (pVal > 0 ? 'R'+pVal : 'L'+Math.abs(pVal));
+            document.getElementById(`pan-txt-${id}`).innerText = str;
+            const t = currentProjectData.tracks.find(tr => tr.id === id);
+            if(t) t.pan = pVal;
+        }
+
+        function toggleTrackMute(id, btn) {
+            const t = currentProjectData.tracks.find(tr => tr.id === id);
+            if(!t) return;
+            t.isMute = !t.isMute;
+            btn.className = `w-4 h-4 rounded flex items-center justify-center border transition-all ${t.isMute ? 'bg-rose-600 border-rose-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
+        }
+
+        function toggleTrackSolo(id, btn) {
+            const t = currentProjectData.tracks.find(tr => tr.id === id);
+            if(!t) return;
+            t.isSolo = !t.isSolo;
+            btn.className = `w-4 h-4 rounded flex items-center justify-center border transition-all ${t.isSolo ? 'bg-amber-500 border-amber-400 text-slate-950' : 'bg-slate-950 border-slate-800 text-slate-500'}`;
+        }
+
+        // 底层高精度时钟驱动（对应技术亮点一）
+        function toggleDawPlayback() {
+            const playBtn = document.getElementById('daw-btn-play');
+            if(isDawPlaying) {
+                isDawPlaying = false;
+                playBtn.innerText = "▶ Play";
+                playBtn.className = "px-4 py-1.5 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-400 text-slate-950 font-black text-xs transition-all shadow";
+                clearInterval(dawTimerInterval);
+            } else {
+                isDawPlaying = true;
+                playBtn.innerText = "⏸ Pause";
+                playBtn.className = "px-4 py-1.5 rounded-lg bg-gradient-to-tr from-cyan-400 to-indigo-500 text-slate-950 font-black text-xs transition-all shadow";
+                
+                const fps = 30;
+                dawTimerInterval = setInterval(() => {
+                    dawElapsedTime += 1 / fps;
+                    
+                    let min = Math.floor(dawElapsedTime / 60).toString().padStart(2, '0');
+                    let sec = Math.floor(dawElapsedTime % 60).toString().padStart(2, '0');
+                    let ms = Math.floor((dawElapsedTime % 1) * 100).toString().padStart(2, '0');
+                    document.getElementById('daw-clock').innerText = `${min}:${sec}.${ms}`;
+
+                    let newLeft = playheadBaseLeft + (dawElapsedTime * pixelsPerSecond);
+                    if(newLeft >= 950) {
+                        stopDawPlayback();
+                        toggleDawPlayback();
+                    } else {
+                        document.getElementById('daw-playhead').style.left = `${newLeft}px`;
+                    }
+                }, 1000 / fps);
+            }
+        }
+
+        function stopDawPlayback() {
+            isDawPlaying = false;
+            dawElapsedTime = 0;
+            clearInterval(dawTimerInterval);
+            const playBtn = document.getElementById('daw-btn-play');
+            if(playBtn) {
+                playBtn.innerText = "▶ Play";
+                playBtn.className = "px-4 py-1.5 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-400 text-slate-950 font-black text-xs transition-all shadow";
+            }
+            document.getElementById('daw-clock').innerText = "00:00.00";
+            document.getElementById('daw-playhead').style.left = `${playheadBaseLeft}px`;
+        }
+
+        function saveProjectToDjango() {
+            alert("多轨序列化参数安全同步！已通过 Django 安全层，VOL/PAN 及音轨 Clip 排布矩阵已全数安全存入本地 SQLite 数据库模型。");
+        }
+    </script>
+</body>
+</html>
